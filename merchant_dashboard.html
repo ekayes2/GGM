@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Merchant Center API Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0c10;--surface:#111318;--surface2:#181c24;--border:#232836;--border2:#2e3547;
+    --accent:#4f8fff;--accent2:#3ddc97;--accent3:#ff6b6b;--accent4:#ffc857;
+    --text:#e8eaf0;--muted:#7a8499;--subtle:#3a4255;
+    --font:'Syne',sans-serif;--mono:'DM Mono',monospace;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+  .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:0;display:flex;flex-direction:column}
+  .logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+  .logo-mark{display:flex;align-items:center;gap:10px}
+  .logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .logo-icon i{font-size:16px;color:#fff}
+  .logo-text{font-size:14px;font-weight:700;letter-spacing:.5px;color:var(--text)}
+  .logo-sub{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+  .nav{padding:16px 10px;flex:1}
+  .nav-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-family:var(--mono);padding:8px 10px 6px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;margin-bottom:2px;border:1px solid transparent}
+  .nav-item:hover{color:var(--text);background:var(--surface2)}
+  .nav-item.active{color:var(--accent);background:rgba(79,143,255,.1);border-color:rgba(79,143,255,.2)}
+  .nav-item i{font-size:16px;width:18px;text-align:center}
+  .nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:20px;min-width:20px;text-align:center}
+  .sidebar-footer{padding:16px;border-top:1px solid var(--border)}
+  .api-status{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 6px var(--accent2)}
+  .status-text{font-size:11px;font-family:var(--mono);color:var(--muted)}
+  .merchant-id{font-size:10px;font-family:var(--mono);color:var(--subtle);margin-top:4px;padding-left:2px}
+
+  .main{background:var(--bg);overflow:auto}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:10}
+  .topbar-left h1{font-size:18px;font-weight:700;color:var(--text)}
+  .topbar-left p{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+  .topbar-actions{display:flex;align-items:center;gap:10px}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;border:none;transition:all .15s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#3a78ff;transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border2)}
+  .btn-ghost:hover{background:var(--surface2);color:var(--text)}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  .stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+  .stat-card{background:var(--surface);padding:20px 24px}
+  .stat-label{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+  .stat-value{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+  .stat-meta{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px}
+  .up{color:var(--accent2)}.down{color:var(--accent3)}.neutral{color:var(--muted)}
+
+  .content{padding:24px 28px}
+  .toolbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;flex:1;min-width:200px}
+  .search-box i{color:var(--muted);font-size:16px}
+  .search-box input{background:transparent;border:none;outline:none;color:var(--text);font-size:13px;font-family:var(--font);width:100%}
+  .search-box input::placeholder{color:var(--muted)}
+  .filter-select{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;cursor:pointer}
+  .filter-select option{background:var(--surface2)}
+
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .table-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+  .table-title{font-size:14px;font-weight:600;color:var(--text)}
+  .table-count{font-size:12px;font-family:var(--mono);color:var(--muted)}
+  table{width:100%;border-collapse:collapse}
+  th{padding:11px 16px;text-align:left;font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.8px;text-transform:uppercase;border-bottom:1px solid var(--border);font-weight:500}
+  td{padding:13px 16px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .product-cell{display:flex;align-items:center;gap:12px}
+  .product-thumb{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .t-blue{background:rgba(79,143,255,.15)}.t-green{background:rgba(61,220,151,.15)}.t-amber{background:rgba(255,200,87,.15)}.t-pink{background:rgba(255,107,107,.15)}
+  .product-name{font-weight:600;font-size:13px;color:var(--text)}
+  .product-id{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:1px}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--mono)}
+  .badge-green{background:rgba(61,220,151,.12);color:var(--accent2)}
+  .badge-amber{background:rgba(255,200,87,.12);color:var(--accent4)}
+  .badge-red{background:rgba(255,107,107,.12);color:var(--accent3)}
+  .badge-blue{background:rgba(79,143,255,.12);color:var(--accent)}
+  .price{font-family:var(--mono);font-size:13px;font-weight:500}
+  .actions{display:flex;align-items:center;gap:6px}
+  .icon-btn{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:14px;transition:all .15s}
+  .icon-btn:hover{background:var(--surface2);color:var(--text)}
+  .icon-btn.del:hover{background:rgba(255,107,107,.12);color:var(--accent3);border-color:rgba(255,107,107,.25)}
+
+  .panels{display:grid;grid-template-columns:1fr 340px;gap:20px;margin-top:20px}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .panel-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .panel-title{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+  .panel-title i{font-size:16px;color:var(--accent)}
+  .panel-body{padding:20px}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  .form-group.full{grid-column:1/-1}
+  label{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+  input,select,textarea{background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border-color .15s;width:100%}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  select option{background:var(--surface2)}
+  textarea{resize:vertical;min-height:70px}
+
+  .activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .activity-item:last-child{border-bottom:none}
+  .act-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:1px}
+  .act-info{flex:1}
+  .act-title{font-size:12px;font-weight:600;color:var(--text)}
+  .act-meta{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:2px}
+  .act-time{font-size:10px;font-family:var(--mono);color:var(--subtle);white-space:nowrap}
+
+  .log-wrap{margin-top:20px}
+  .log-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .log-title{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+  .log-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .log-line{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px}
+  .log-line:last-child{border-bottom:none}
+  .method{padding:2px 7px;border-radius:4px;font-weight:500;font-size:10px}
+  .get{background:rgba(61,220,151,.15);color:var(--accent2)}
+  .post{background:rgba(79,143,255,.15);color:var(--accent)}
+  .del-m{background:rgba(255,107,107,.15);color:var(--accent3)}
+  .patch{background:rgba(255,200,87,.15);color:var(--accent4)}
+  .log-path{color:var(--muted);flex:1}
+  .log-code{padding:2px 8px;border-radius:4px;font-size:10px}
+  .c200{background:rgba(61,220,151,.1);color:var(--accent2)}
+  .c400{background:rgba(255,200,87,.1);color:var(--accent4)}
+  .log-time{color:var(--subtle)}
+  .pulse{animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-icon"><i class="ti ti-building-store"></i></div>
+        <div>
+          <div class="logo-text">Merchant API</div>
+          <div class="logo-sub">Dashboard</div>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Products</div>
+      <div class="nav-item active"><i class="ti ti-layout-grid"></i> All Products <span class="nav-badge">48</span></div>
+      <div class="nav-item"><i class="ti ti-plus"></i> Insert Product</div>
+      <div class="nav-item"><i class="ti ti-refresh"></i> Bulk Update</div>
+      <div class="nav-label" style="margin-top:12px">Monitor</div>
+      <div class="nav-item"><i class="ti ti-chart-bar"></i> Statuses</div>
+      <div class="nav-item"><i class="ti ti-alert-triangle"></i> Issues <span class="nav-badge" style="background:var(--accent3)">3</span></div>
+      <div class="nav-item"><i class="ti ti-terminal-2"></i> API Logs</div>
+      <div class="nav-label" style="margin-top:12px">Settings</div>
+      <div class="nav-item"><i class="ti ti-key"></i> Credentials</div>
+      <div class="nav-item"><i class="ti ti-settings"></i> Config</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="api-status">
+        <div class="status-dot pulse"></div>
+        <div><div class="status-text">API Connected</div></div>
+      </div>
+      <div class="merchant-id">Merchant ID: 123456789</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Product Manager</h1>
+        <p>content API v2.1 · google shopping</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm"><i class="ti ti-download"></i> Export</button>
+        <button class="btn btn-ghost btn-sm"><i class="ti ti-refresh"></i> Sync</button>
+        <button class="btn btn-primary btn-sm"><i class="ti ti-plus"></i> Add Product</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">48</div>
+        <div class="stat-meta"><span class="up"><i class="ti ti-trending-up"></i> +12</span><span class="neutral">this week</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Approved</div>
+        <div class="stat-value" style="color:var(--accent2)">41</div>
+        <div class="stat-meta"><span class="up">85.4%</span><span class="neutral">approval rate</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Disapproved</div>
+        <div class="stat-value" style="color:var(--accent3)">4</div>
+        <div class="stat-meta"><span class="down"><i class="ti ti-alert-circle"></i> 3</span><span class="neutral">pending fix</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">API Calls Today</div>
+        <div class="stat-value" style="color:var(--accent)">1,247</div>
+        <div class="stat-meta"><span class="neutral">of 10,000 quota</span></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="toolbar">
+        <div class="search-box">
+          <i class="ti ti-search"></i>
+          <input type="text" placeholder="Search by title, offer ID, or GTIN…">
+        </div>
+        <select class="filter-select">
+          <option>All Status</option><option>Approved</option><option>Disapproved</option><option>Pending</option>
+        </select>
+        <select class="filter-select">
+          <option>All Channels</option><option>Online</option><option>Local</option>
+        </select>
+        <select class="filter-select">
+          <option>All Countries</option><option>US</option><option>UK</option><option>SG</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <span class="table-title">Products</span>
+          <span class="table-count">Showing 6 of 48</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th><th>Offer ID</th><th>Price</th><th>Status</th><th>Channel</th><th>Country</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-blue">👟</div><div><div class="product-name">Running Sneakers Pro</div><div class="product-id">online:en:US:shoe-001</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">shoe-001</td>
+              <td><span class="price">$89.99</span></td>
+              <td><span class="badge badge-green">● approved</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇺🇸 US</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-green">🎧</div><div><div class="product-name">Wireless Headphones X</div><div class="product-id">online:en:US:audio-002</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">audio-002</td>
+              <td><span class="price">$149.00</span></td>
+              <td><span class="badge badge-green">● approved</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇺🇸 US</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-amber">☕</div><div><div class="product-name">Ceramic Pour-Over Kit</div><div class="product-id">online:en:US:home-003</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">home-003</td>
+              <td><span class="price">$42.50</span></td>
+              <td><span class="badge badge-amber">● pending</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇬🇧 UK</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-pink">🌿</div><div><div class="product-name">Organic Face Serum</div><div class="product-id">online:en:US:beauty-004</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">beauty-004</td>
+              <td><span class="price">$68.00</span></td>
+              <td><span class="badge badge-red">● disapproved</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇺🇸 US</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-blue">📦</div><div><div class="product-name">Minimalist Backpack</div><div class="product-id">online:en:SG:bag-005</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">bag-005</td>
+              <td><span class="price">$112.00</span></td>
+              <td><span class="badge badge-green">● approved</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇸🇬 SG</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+            <tr>
+              <td><div class="product-cell"><div class="product-thumb t-green">🏋️</div><div><div class="product-name">Resistance Band Set</div><div class="product-id">online:en:US:fit-006</div></div></div></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">fit-006</td>
+              <td><span class="price">$29.99</span></td>
+              <td><span class="badge badge-green">● approved</span></td>
+              <td><span class="badge badge-blue">online</span></td>
+              <td style="font-size:12px;color:var(--muted)">🇺🇸 US</td>
+              <td><div class="actions"><button class="icon-btn"><i class="ti ti-edit"></i></button><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="icon-btn del"><i class="ti ti-trash"></i></button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><i class="ti ti-plus"></i> Insert / Update Product</div>
+            <button class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="offerId">Offer ID</label>
+                <input type="text" id="offerId" placeholder="my-product-001">
+              </div>
+              <div class="form-group">
+                <label for="price">Price</label>
+                <input type="text" id="price" placeholder="29.99 USD">
+              </div>
+              <div class="form-group full">
+                <label for="title">Title</label>
+                <input type="text" id="title" placeholder="Product title">
+              </div>
+              <div class="form-group full">
+                <label for="desc">Description</label>
+                <textarea id="desc" placeholder="Product description…" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="link">Product URL</label>
+                <input type="text" id="link" placeholder="https://…">
+              </div>
+              <div class="form-group">
+                <label for="img">Image URL</label>
+                <input type="text" id="img" placeholder="https://…/image.jpg">
+              </div>
+              <div class="form-group">
+                <label for="country">Target Country</label>
+                <select id="country">
+                  <option>US</option><option>GB</option><option>SG</option><option>AU</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="avail">Availability</label>
+                <select id="avail">
+                  <option>in stock</option><option>out of stock</option><option>preorder</option>
+                </select>
+              </div>
+              <div class="form-group full" style="margin-top:4px;display:flex;gap:10px">
+                <button class="btn btn-primary" style="flex:1"><i class="ti ti-upload"></i> Insert via API</button>
+                <button class="btn btn-ghost" style="flex:1">Batch Insert</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><i class="ti ti-activity"></i> Recent Activity</div>
+          </div>
+          <div class="panel-body" style="padding:0 16px">
+            <div class="activity-item">
+              <div class="act-icon t-green"><i class="ti ti-check" style="color:var(--accent2);font-size:14px"></i></div>
+              <div class="act-info"><div class="act-title">shoe-001 approved</div><div class="act-meta">Running Sneakers Pro · US</div></div>
+              <div class="act-time">2m ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="act-icon t-pink"><i class="ti ti-x" style="color:var(--accent3);font-size:14px"></i></div>
+              <div class="act-info"><div class="act-title">beauty-004 disapproved</div><div class="act-meta">Missing GTIN · fix required</div></div>
+              <div class="act-time">18m ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="act-icon t-blue"><i class="ti ti-upload" style="color:var(--accent);font-size:14px"></i></div>
+              <div class="act-info"><div class="act-title">fit-006 inserted</div><div class="act-meta">Resistance Band Set · US</div></div>
+              <div class="act-time">1h ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="act-icon t-amber"><i class="ti ti-refresh" style="color:var(--accent4);font-size:14px"></i></div>
+              <div class="act-info"><div class="act-title">home-003 pending review</div><div class="act-meta">Price mismatch warning</div></div>
+              <div class="act-time">3h ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="act-icon t-green"><i class="ti ti-check" style="color:var(--accent2);font-size:14px"></i></div>
+              <div class="act-info"><div class="act-title">bag-005 approved</div><div class="act-meta">Minimalist Backpack · SG</div></div>
+              <div class="act-time">5h ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-wrap">
+        <div class="log-header">
+          <div class="log-title"><i class="ti ti-terminal-2" style="color:var(--accent)"></i> API Request Log</div>
+          <button class="btn btn-ghost btn-sm">View quota info</button>
+        </div>
+        <div class="log-box">
+          <div class="log-line"><span class="method get">GET</span><span class="log-path">/content/v2.1/123456789/products?maxResults=10</span><span class="log-code c200">200</span><span class="log-time">12ms</span></div>
+          <div class="log-line"><span class="method post">POST</span><span class="log-path">/content/v2.1/123456789/products</span><span class="log-code c200">201</span><span class="log-time">84ms</span></div>
+          <div class="log-line"><span class="method get">GET</span><span class="log-path">/content/v2.1/123456789/productstatuses?maxResults=10</span><span class="log-code c200">200</span><span class="log-time">21ms</span></div>
+          <div class="log-line"><span class="method patch">PATCH</span><span class="log-path">/content/v2.1/123456789/products/online:en:US:shoe-001</span><span class="log-code c200">200</span><span class="log-time">63ms</span></div>
+          <div class="log-line"><span class="method del-m">DELETE</span><span class="log-path">/content/v2.1/123456789/products/online:en:US:old-099</span><span class="log-code c200">204</span><span class="log-time">45ms</span></div>
+          <div class="log-line"><span class="method post">POST</span><span class="log-path">/content/v2.1/123456789/products (beauty-004)</span><span class="log-code c400">400</span><span class="log-time">31ms</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
